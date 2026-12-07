@@ -1,0 +1,287 @@
+<div class="selavu-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Selavu / செலவு (Money Given Out)</h1>
+      <p>Track financial assistance and expenses distributed by Ar-Rauf Trust</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddModal()">
+      <i class="bi bi-plus-circle"></i>
+      Add Selavu / செலவு சேர்
+    </button>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success">
+      <i class="bi bi-check-circle-fill"></i>
+      <span>{{ successMessage }}</span>
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  <!-- Summary Cards -->
+  <div class="summary-grid">
+    <div class="summary-card card">
+      <span class="summary-label">Overall Selavu / மொத்த செலவு</span>
+      <strong class="summary-value text-danger">₹{{ summary.total_selavu | number:'1.2-2' }}</strong>
+    </div>
+    <div class="summary-card card">
+      <span class="summary-label">{{ summary.current_month_name }} Selavu / இந்த மாத செலவு</span>
+      <strong class="summary-value text-orange">₹{{ summary.current_month_selavu | number:'1.2-2' }}</strong>
+    </div>
+    <div class="summary-card card">
+      <span class="summary-label">Available Balance / கையிருப்பு</span>
+      <strong class="summary-value" [class.text-danger]="summary.available_balance < 0" [class.text-green]="summary.available_balance >= 0">
+        ₹{{ summary.available_balance | number:'1.2-2' }}
+      </strong>
+    </div>
+  </div>
+
+  <!-- Filters Bar -->
+  <div class="filters-card card">
+    <div class="filters-grid">
+      <div class="filter-item search-item">
+        <label>Search Recipient / Reference</label>
+        <div class="search-input-wrapper">
+          <i class="bi bi-search"></i>
+          <input
+            type="text"
+            placeholder="Name, phone, ref no, or notes..."
+            [(ngModel)]="searchText"
+          >
+          @if (searchText) {
+            <button class="clear-btn" (click)="searchText = ''">
+              <i class="bi bi-x"></i>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="filter-item">
+        <label>Filter by Month</label>
+        <select [(ngModel)]="selectedMonth">
+          <option value="">All Months</option>
+          @for (m of months; track m) {
+            <option [value]="m">{{ m }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label>Filter by Reason</label>
+        <select [(ngModel)]="selectedReason">
+          <option value="">All Reasons</option>
+          @for (r of reasons; track r.value) {
+            <option [value]="r.value">{{ r.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-item reset-item">
+        <label>&nbsp;</label>
+        <button class="btn btn-secondary" (click)="resetFilters()">
+          <i class="bi bi-arrow-counterclockwise"></i> Reset
+        </button>
+      </div>
+    </div>
+
+    <div class="filters-summary">
+      <span>Showing <strong>{{ filteredRecords.length }}</strong> Selavu records</span>
+      <span class="total-badge">
+        Filtered Total: <strong>₹{{ totalFilteredSelavu | number:'1.2-2' }}</strong>
+      </span>
+    </div>
+  </div>
+
+  <!-- Selavu Table -->
+  <div class="table-container card">
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 60px; text-align: center;">S.No</th>
+            <th style="width: 120px;">Date</th>
+            <th>Recipient</th>
+            <th>Reason</th>
+            <th style="width: 130px; text-align: right;">Amount</th>
+            <th>Mode / Ref</th>
+            <th>Notes</th>
+            <th style="width: 110px; text-align: center;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading) {
+            <tr>
+              <td colspan="8" class="empty-cell">
+                <i class="bi bi-arrow-repeat spin"></i> Loading Selavu records...
+              </td>
+            </tr>
+          } @else if (filteredRecords.length === 0) {
+            <tr>
+              <td colspan="8" class="empty-cell">
+                <i class="bi bi-inbox"></i>
+                <p>No Selavu records found.</p>
+              </td>
+            </tr>
+          } @else {
+            @for (item of filteredRecords; track item.id; let idx = $index) {
+              <tr>
+                <td style="text-align: center; color: #64748b;">{{ idx + 1 }}</td>
+                <td>{{ item.date }}</td>
+                <td>
+                  <strong>{{ item.recipient_name }}</strong>
+                  @if (item.phone) {
+                    <div class="sub-text"><i class="bi bi-telephone"></i> {{ item.phone }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="reason-pill reason-{{ item.reason }}">{{ reasonLabel(item.reason) }}</span>
+                </td>
+                <td style="text-align: right; font-weight: 700; color: #dc2626;">
+                  ₹{{ item.amount | number:'1.2-2' }}
+                </td>
+                <td>
+                  <div>{{ item.payment_mode || 'Cash' }}</div>
+                  @if (item.reference_number) {
+                    <small class="ref-text">{{ item.reference_number }}</small>
+                  }
+                </td>
+                <td>{{ item.notes || '-' }}</td>
+                <td style="text-align: center;">
+                  <button class="action-btn edit-btn" (click)="openEditModal(item)" title="Edit">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  <button class="action-btn delete-btn" (click)="deleteSelavu(item)" title="Delete">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+        @if (filteredRecords.length > 0) {
+          <tfoot>
+            <tr>
+              <td colspan="4" style="text-align: right; font-weight: 700;">TOTAL SELAVU:</td>
+              <td style="text-align: right; font-weight: 700; color: #dc2626; font-size: 15px;">
+                ₹{{ totalFilteredSelavu | number:'1.2-2' }}
+              </td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        }
+      </table>
+    </div>
+  </div>
+
+  <!-- Add / Edit Selavu Modal -->
+  @if (showModal) {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h2>{{ editMode ? 'Edit Selavu / செலவு திருத்து' : 'Add Selavu / செலவு சேர்' }}</h2>
+          <button class="modal-close-btn" (click)="closeModal()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        @if (exceedsBalance) {
+          <div class="alert alert-error" style="margin-bottom: 16px;">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>
+              <strong>Warning:</strong> Amount ₹{{ formAmount }} is more than available balance (₹{{ effectiveAvailableBalance | number:'1.2-2' }}).
+            </span>
+          </div>
+        }
+
+        <form (ngSubmit)="saveSelavu()">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="selavuDate">Date <span class="required">*</span></label>
+              <input id="selavuDate" type="date" [(ngModel)]="formDate" name="formDate" required>
+            </div>
+
+            <div class="form-group">
+              <label for="selavuReason">Reason <span class="required">*</span></label>
+              <select id="selavuReason" [(ngModel)]="formReason" name="formReason" required>
+                @for (r of reasons; track r.value) {
+                  <option [value]="r.value">{{ r.label }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="selavuRecipient">Person Receiving Help <span class="required">*</span></label>
+            <input
+              id="selavuRecipient"
+              type="text"
+              placeholder="Full name"
+              [(ngModel)]="formRecipient"
+              name="formRecipient"
+              required
+            >
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="selavuPhone">Phone (Optional)</label>
+              <input id="selavuPhone" type="tel" placeholder="e.g. 9876543210" [(ngModel)]="formPhone" name="formPhone">
+            </div>
+
+            <div class="form-group">
+              <label for="selavuAmount">Amount (₹) <span class="required">*</span></label>
+              <input id="selavuAmount" type="number" min="1" step="0.01" placeholder="e.g. 2000" [(ngModel)]="formAmount" name="formAmount" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="selavuMode">Payment Mode</label>
+              <select id="selavuMode" [(ngModel)]="formPaymentMode" name="formPaymentMode">
+                @for (pm of paymentModes; track pm) {
+                  <option [value]="pm">{{ pm }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="selavuRef">Reference Number (Optional)</label>
+              <input id="selavuRef" type="text" placeholder="Bill / UPI Ref" [(ngModel)]="formReference" name="formReference">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="selavuNotes">Notes (Optional)</label>
+            <textarea
+              id="selavuNotes"
+              rows="2"
+              placeholder="Details of assistance..."
+              [(ngModel)]="formNotes"
+              name="formNotes"
+            ></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="submitting">
+              @if (submitting) {
+                <i class="bi bi-arrow-repeat spin"></i> Saving...
+              } @else {
+                <i class="bi bi-check-lg"></i> {{ editMode ? 'Update Selavu' : 'Save Selavu' }}
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+</div>

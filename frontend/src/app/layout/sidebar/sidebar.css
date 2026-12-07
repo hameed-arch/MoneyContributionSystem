@@ -1,0 +1,151 @@
+.sidebar {
+  width: 250px;
+  height: 100vh;
+  background-color: #0f172a;
+  color: #f8fafc;
+  position: fixed;
+  left: 0;
+  top: 0;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  border-right: 1px solid #1e293b;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 24px;
+  border-bottom: 1px solid #1e293b;
+  margin-bottom: 20px;
+}
+
+.logo-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.logo-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.logo-text strong {
+  font-size: 16px;
+  color: #ffffff;
+  letter-spacing: 0.2px;
+}
+
+.logo-text span {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.menu-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #64748b;
+  letter-spacing: 0.8px;
+  padding: 0 12px 8px;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.menu a,
+.menu-action-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  color: #cbd5e1;
+  text-decoration: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.menu a i,
+.menu-action-btn i {
+  font-size: 18px;
+  color: #94a3b8;
+  transition: color 0.2s;
+}
+
+.menu a:hover,
+.menu-action-btn:hover {
+  background-color: #1e293b;
+  color: #ffffff;
+}
+
+.menu a:hover i,
+.menu-action-btn:hover i {
+  color: #38bdf8;
+}
+
+.menu a.active {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.menu a.active i {
+  color: #ffffff;
+}
+
+.menu-action-btn {
+  color: #4ade80;
+}
+
+.menu-action-btn i {
+  color: #4ade80;
+}
+
+.menu-action-btn:hover {
+  background-color: rgba(74, 222, 128, 0.1);
+  color: #86efac;
+}
+
+.sidebar-footer {
+  padding-top: 16px;
+  border-top: 1px solid #1e293b;
+}
+
+.api-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #94a3b8;
+  padding: 6px 10px;
+  background-color: #1e293b;
+  border-radius: 6px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}

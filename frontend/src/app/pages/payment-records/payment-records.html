@@ -1,0 +1,276 @@
+<div class="payment-records-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Varavu / வரவு (Contributions &amp; Donations)</h1>
+      <p>Browse, search, filter, and manage all monthly contributions and other income</p>
+    </div>
+
+    <div class="header-buttons">
+      <button class="btn btn-success" (click)="exportExcel()">
+        <i class="bi bi-file-earmark-excel"></i>
+        Export to Excel
+      </button>
+
+      <button class="btn btn-secondary" (click)="openAddOtherModal()">
+        <i class="bi bi-heart-fill" style="color: #16a34a;"></i>
+        Add Other Income
+      </button>
+
+      <a routerLink="/contributions" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i>
+        Add Contribution
+      </a>
+    </div>
+  </div>
+
+  @if (successMessage) {
+  <div class="alert alert-success">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>{{ successMessage }}</span>
+  </div>
+  }
+
+  @if (errorMessage) {
+  <div class="alert alert-error">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>{{ errorMessage }}</span>
+  </div>
+  }
+
+  <!-- Filters Bar -->
+  <div class="filters-card card">
+    <div class="filters-grid">
+
+      <!-- Text Search -->
+      <div class="filter-item search-item">
+        <label>Search Member</label>
+        <div class="search-input-wrapper">
+          <i class="bi bi-search"></i>
+          <input type="text" placeholder="Search by code (ARF-001) or name..." [(ngModel)]="searchText">
+          @if (searchText) {
+          <button class="clear-btn" (click)="searchText = ''">
+            <i class="bi bi-x"></i>
+          </button>
+          }
+        </div>
+      </div>
+
+      <!-- Month Filter -->
+      <div class="filter-item">
+        <label>Filter by Month</label>
+        <select [(ngModel)]="selectedMonth">
+          <option value="">All Months</option>
+          @for (m of months; track m) {
+          <option [value]="m">{{ m }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Member Filter -->
+      <div class="filter-item">
+        <label>Filter by Member</label>
+        <select [(ngModel)]="selectedMemberId">
+          <option value="">All Members</option>
+          @for (mem of members; track mem.id) {
+          <option [value]="mem.id">{{ mem.name }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Reset Action -->
+      <div class="filter-item reset-item">
+        <label>&nbsp;</label>
+        <button class="btn btn-secondary" (click)="resetFilters()" title="Reset all filters">
+          <i class="bi bi-arrow-counterclockwise"></i>
+          Reset
+        </button>
+      </div>
+
+    </div>
+
+    <div class="filters-summary">
+      <span>Showing <strong>{{ filteredContributions.length }}</strong> member payments + <strong>{{
+          filteredOtherIncomes.length }}</strong> donations</span>
+      <span class="total-badge">
+        {{ selectedMonth ? selectedMonth : 'All-Time' }} Varavu / வரவு: <strong>₹{{ totalCombinedVaravu | number:'1.0-0'
+          }}</strong>
+        <span style="font-weight: 400; margin-left: 8px; color: #64748b;">(Overall: ₹{{ overallVaravuTotal |
+          number:'1.0-0' }})</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- Records Table -->
+  <div class="table-container card">
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 60px; text-align: center;">S.No</th>
+            <th style="width: 115px;">Code</th>
+            <th>Member Name</th>
+            <th style="width: 120px;">Month</th>
+            <th style="width: 130px; text-align: right;">Amount</th>
+            <th style="width: 140px; text-align: center;">Payment Date</th>
+            <th style="width: 180px;">Payment Mode / Bill Ref</th>
+            <th style="width: 110px; text-align: center;">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @if (loading) {
+          <tr>
+            <td colspan="8" class="empty-cell">
+              <i class="bi bi-arrow-repeat spin"></i> Loading contributions from database...
+            </td>
+          </tr>
+          } @else if (filteredContributions.length === 0) {
+          <tr>
+            <td colspan="8" class="empty-cell">
+              <i class="bi bi-inbox"></i>
+              <p>No payment records found matching your filter criteria.</p>
+            </td>
+          </tr>
+          } @else {
+          @for (item of filteredContributions; track item.id; let idx = $index) {
+          <tr>
+            <td style="text-align: center; color: #64748b; font-weight: 500;">
+              {{ idx + 1 }}
+            </td>
+            <td>
+              <span
+                style="font-family: monospace; font-weight: 700; color: #1d4ed8; background: #eff6ff; padding: 3px 7px; border-radius: 5px; font-size: 12px;">
+                {{ item.member_code || '-' }}
+              </span>
+            </td>
+            <td class="member-name-cell">
+              <div class="avatar-small">
+                {{ item.member_name.charAt(0).toUpperCase() }}
+              </div>
+              <strong>{{ item.member_name }}</strong>
+            </td>
+            <td>
+              <span class="month-pill">{{ item.month }}</span>
+            </td>
+            <td style="text-align: right;" class="amount-cell">
+              ₹{{ item.amount | number:'1.2-2' }}
+            </td>
+            <td style="text-align: center; color: #475569;">
+              <i class="bi bi-calendar3"></i> {{ item.payment_date }}
+            </td>
+            <td>
+              <span class="mode-text">{{ item.payment_mode || 'UPI / Online' }}</span>
+              @if (item.transaction_id) {
+              <div class="ref-badge">
+                <i class="bi bi-receipt"></i> {{ item.transaction_id }}
+              </div>
+              }
+            </td>
+            <td style="text-align: center;">
+              <button class="action-btn edit-btn" (click)="openEdit(item)" title="Edit Record">
+                <i class="bi bi-pencil-square"></i>
+              </button>
+              <button class="action-btn delete-btn" (click)="deleteContribution(item.id, item.member_name, item.month)"
+                title="Delete Record">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </td>
+          </tr>
+          }
+          }
+        </tbody>
+
+        @if (filteredContributions.length > 0) {
+        <tfoot>
+          <tr>
+            <td colspan="4" style="text-align: right; font-weight: 700; color: #0f172a;">
+              TOTAL:
+            </td>
+            <td style="text-align: right; font-weight: 700; color: #16a34a; font-size: 15px;">
+              ₹{{ totalFilteredAmount | number:'1.2-2' }}
+            </td>
+            <td colspan="3"></td>
+          </tr>
+        </tfoot>
+        }
+      </table>
+    </div>
+  </div>
+
+
+
+  <!-- Edit Contribution Modal -->
+  @if (showEditModal) {
+  <div class="modal-overlay" (click)="closeEdit()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h2>Edit Contribution Record</h2>
+        <button class="modal-close-btn" (click)="closeEdit()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <form (ngSubmit)="saveEdit()">
+
+        <div class="form-group">
+          <label>Member</label>
+          <select [(ngModel)]="editMemberId" name="editMemberId" required>
+            @for (mem of members; track mem.id) {
+            <option [value]="mem.id">{{ mem.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Month</label>
+          <select [(ngModel)]="editMonth" name="editMonth" required>
+            @for (m of months; track m) {
+            <option [value]="m">{{ m }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Amount (₹)</label>
+          <input type="number" min="1" [(ngModel)]="editAmount" name="editAmount" required>
+        </div>
+
+        <div class="form-group">
+          <label>Payment Date</label>
+          <input type="date" [(ngModel)]="editPaymentDate" name="editPaymentDate" required>
+        </div>
+
+        <div class="form-group">
+          <label>Payment Mode</label>
+          <input type="text" placeholder="e.g. UPI, Bank Transfer, Cash" [(ngModel)]="editPaymentMode"
+            name="editPaymentMode">
+        </div>
+
+        <div class="form-group">
+          <label>Bill / Transaction Reference ID</label>
+          <input type="text" placeholder="e.g. UPI Ref / Bill No." [(ngModel)]="editTransactionId"
+            name="editTransactionId">
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeEdit()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="submittingEdit">
+            @if (submittingEdit) {
+            <i class="bi bi-arrow-repeat spin"></i> Updating...
+            } @else {
+            <i class="bi bi-check-lg"></i> Update Contribution
+            }
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+  }
+
+</div>

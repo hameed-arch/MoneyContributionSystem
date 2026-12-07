@@ -1,0 +1,61 @@
+<aside class="sidebar">
+
+  <div class="logo">
+    <div class="logo-icon">
+      <i class="bi bi-bank2"></i>
+    </div>
+    <div class="logo-text">
+      <strong>Ar-Rauf Trust</strong>
+      <span>அறக்கட்டளை கணக்கு</span>
+    </div>
+  </div>
+
+  <nav class="menu">
+    <div class="menu-label">Main Navigation</div>
+
+    <a routerLink="/dashboard" routerLinkActive="active" (click)="onLinkClick()">
+      <i class="bi bi-speedometer2"></i>
+      <span>Dashboard</span>
+    </a>
+
+    <a routerLink="/members" routerLinkActive="active" (click)="onLinkClick()">
+      <i class="bi bi-people"></i>
+      <span>Members</span>
+    </a>
+
+    <a routerLink="/contributions" routerLinkActive="active" (click)="onLinkClick()">
+      <i class="bi bi-cash-stack"></i>
+      <span>Record Payment</span>
+    </a>
+
+    <a routerLink="/payment-records" routerLinkActive="active" (click)="onLinkClick()">
+      <i class="bi bi-receipt"></i>
+      <span>Varavu Records / வரவு</span>
+    </a>
+
+    <a routerLink="/selavu" routerLinkActive="active" (click)="onLinkClick()">
+      <i class="bi bi-send-check"></i>
+      <span>Selavu / செலவு</span>
+    </a>
+
+    <a routerLink="/statements" routerLinkActive="active" (click)="onLinkClick()">
+      <i class="bi bi-file-earmark-bar-graph"></i>
+      <span>Statements / அறிக்கை</span>
+    </a>
+
+    <div class="menu-label" style="margin-top: 24px;">Reports & Data</div>
+
+    <button class="menu-action-btn" (click)="exportExcel()">
+      <i class="bi bi-file-earmark-excel"></i>
+      <span>Export Excel</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="api-badge">
+      <span class="status-dot"></span>
+      <span>FastAPI &bull; SQLite</span>
+    </div>
+  </div>
+
+</aside>

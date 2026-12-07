@@ -1,0 +1,170 @@
+<div class="contributions-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Record Monthly Contribution</h1>
+      <p>Log a member's monthly financial contribution into the trust system</p>
+    </div>
+
+    <a routerLink="/payment-records" class="btn btn-secondary">
+      <i class="bi bi-receipt"></i>
+      View All Records
+    </a>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success">
+      <i class="bi bi-check-circle-fill"></i>
+      <span>{{ successMessage }}</span>
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  <div class="form-card card">
+    <div class="card-header">
+      <div class="header-icon">
+        <i class="bi bi-cash-stack"></i>
+      </div>
+      <div>
+        <h2>Contribution Details</h2>
+        <span class="subtitle">Enter the payment information below</span>
+      </div>
+    </div>
+
+    <form (ngSubmit)="saveContribution()">
+
+      <!-- Member Selection Dropdown -->
+      <div class="form-group">
+        <label for="memberSelect">
+          Member Name <span class="required">*</span>
+        </label>
+        <select
+          id="memberSelect"
+          [(ngModel)]="selectedMemberId"
+          name="selectedMemberId"
+          required
+        >
+          <option value="" disabled selected>-- Select a Trust Member --</option>
+          @for (member of members; track member.id) {
+            <option [value]="member.id">
+              {{ member.member_code ? member.member_code + ' - ' : '' }}{{ member.name }} {{ member.phone ? '(' + member.phone + ')' : '' }}
+            </option>
+          }
+        </select>
+        <small class="help-text">
+          Don't see the member? <a routerLink="/members">Register new member</a>
+        </small>
+      </div>
+
+      <!-- Month Selection Dropdown -->
+      <div class="form-group">
+        <label for="monthSelect">
+          Contribution Month <span class="required">*</span>
+        </label>
+        <select
+          id="monthSelect"
+          [(ngModel)]="selectedMonth"
+          name="selectedMonth"
+          required
+        >
+          <option value="" disabled>-- Select Month --</option>
+          @for (m of months; track m) {
+            <option [value]="m">{{ m }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Amount Input -->
+      <div class="form-group">
+        <label for="amount">
+          Amount (₹) <span class="required">*</span>
+        </label>
+        <div class="input-with-icon">
+          <span class="currency-prefix">₹</span>
+          <input
+            id="amount"
+            type="number"
+            min="1"
+            placeholder="e.g. 1000"
+            [(ngModel)]="amount"
+            name="amount"
+            required
+          >
+        </div>
+      </div>
+
+      <!-- Payment Date Input -->
+      <div class="form-group">
+        <label for="paymentDate">
+          Payment Date <span class="required">*</span>
+        </label>
+        <input
+          id="paymentDate"
+          type="date"
+          [(ngModel)]="paymentDate"
+          name="paymentDate"
+          required
+        >
+      </div>
+
+      <!-- Payment Mode -->
+      <div class="form-group">
+        <label for="paymentMode">
+          Payment Method
+        </label>
+        <select id="paymentMode" [(ngModel)]="paymentMode" name="paymentMode">
+          <option value="UPI / Online">UPI / Online (GPay / PhonePe / Paytm)</option>
+          <option value="Bank Transfer">Bank Transfer (NEFT / IMPS)</option>
+          <option value="Cash">Cash</option>
+          <option value="Cheque">Cheque</option>
+        </select>
+      </div>
+
+      <!-- Bill / Transaction Reference ID -->
+      <div class="form-group">
+        <label for="transactionId">
+          Bill / Receipt / UPI Reference ID <span class="text-muted">(Optional)</span>
+        </label>
+        <input
+          id="transactionId"
+          type="text"
+          placeholder="e.g. UPI Ref / Bill No."
+          [(ngModel)]="transactionId"
+          name="transactionId"
+        >
+      </div>
+
+      <!-- Actions -->
+      <div class="form-actions">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="resetForm()"
+        >
+          <i class="bi bi-arrow-counterclockwise"></i>
+          Reset Form
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="submitting"
+        >
+          @if (submitting) {
+            <i class="bi bi-arrow-repeat spin"></i> Saving...
+          } @else {
+            <i class="bi bi-check-circle"></i> Save Contribution
+          }
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+</div>

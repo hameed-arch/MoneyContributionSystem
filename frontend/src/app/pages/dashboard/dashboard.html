@@ -1,0 +1,231 @@
+<div class="dashboard">
+
+  <div class="page-heading">
+    <div>
+      <h1>Ar-Rauf Trust Dashboard / அறக்கட்டளை முகப்பு</h1>
+      <p>Overview of Varavu (வரவு), Selavu (செலவு), and current trust balance</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="openOpeningModal()" title="Set initial opening balance">
+        <i class="bi bi-bank"></i> Opening Balance: ₹{{ stats.opening_balance | number:'1.0-0' }}
+      </button>
+      <button class="btn btn-secondary" (click)="loadStats()" title="Refresh data">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+      <button class="btn btn-success" (click)="exportExcel()">
+        <i class="bi bi-file-earmark-excel"></i> Export Excel
+      </button>
+    </div>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success">
+      <i class="bi bi-check-circle-fill"></i>
+      <span>{{ successMessage }}</span>
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <div>
+        <strong>Connection Error:</strong> {{ errorMessage }}
+      </div>
+    </div>
+  }
+
+  @if (loading) {
+    <div class="loading-state">
+      <i class="bi bi-arrow-repeat spin"></i>
+      <span>Loading dashboard data from database...</span>
+    </div>
+  } @else {
+    <!-- Key Varavu / Selavu / Balance Stat Cards -->
+    <div class="stats-grid">
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <p class="stat-title">Total Varavu / மொத்த வரவு</p>
+          <h2 class="stat-value" style="color: #16a34a;">₹{{ stats.total_varavu | number:'1.0-0' }}</h2>
+          <span class="stat-sub">Members: ₹{{ stats.total_contributions | number:'1.0-0' }} + Donations: ₹{{ stats.total_other_income | number:'1.0-0' }}</span>
+        </div>
+        <div class="stat-icon-wrapper bg-green">
+          <i class="bi bi-cash-stack"></i>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <p class="stat-title">Total Selavu / மொத்த செலவு</p>
+          <h2 class="stat-value" style="color: #dc2626;">₹{{ stats.total_selavu | number:'1.0-0' }}</h2>
+          <span class="stat-sub">Total Help & Expenses Given Out</span>
+        </div>
+        <div class="stat-icon-wrapper bg-orange">
+          <i class="bi bi-send-check"></i>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <p class="stat-title">Current Balance / தற்போதைய கையிருப்பு</p>
+          <h2 class="stat-value" [style.color]="stats.current_balance >= 0 ? '#1d4ed8' : '#dc2626'">
+            ₹{{ stats.current_balance | number:'1.0-0' }}
+          </h2>
+          <span class="stat-sub">Opening (₹{{ stats.opening_balance | number:'1.0-0' }}) + Varavu − Selavu</span>
+        </div>
+        <div class="stat-icon-wrapper bg-blue">
+          <i class="bi bi-wallet2"></i>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <p class="stat-title">{{ stats.current_month_name }} Collected / இந்த மாத வரவு</p>
+          <h2 class="stat-value">₹{{ stats.current_month_collection | number:'1.0-0' }}</h2>
+          <span class="stat-sub">Current Month Varavu</span>
+        </div>
+        <div class="stat-icon-wrapper bg-purple">
+          <i class="bi bi-arrow-down-circle"></i>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <p class="stat-title">{{ stats.current_month_name }} Given Out / இந்த மாத செலவு</p>
+          <h2 class="stat-value" style="color: #dc2626;">₹{{ stats.current_month_selavu | number:'1.0-0' }}</h2>
+          <span class="stat-sub">Current Month Selavu</span>
+        </div>
+        <div class="stat-icon-wrapper bg-orange">
+          <i class="bi bi-arrow-up-circle"></i>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <p class="stat-title">Carried Forward / முன் இருப்பு</p>
+          <h2 class="stat-value">₹{{ stats.carried_forward | number:'1.0-0' }}</h2>
+          <span class="stat-sub">Balance Before {{ stats.current_month_name }}</span>
+        </div>
+        <div class="stat-icon-wrapper bg-blue">
+          <i class="bi bi-journal-check"></i>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <p class="stat-title">Active Members / உறுப்பினர்கள்</p>
+          <h2 class="stat-value">{{ stats.total_members }}</h2>
+          <span class="stat-sub">{{ stats.payments_recorded }} Payments Recorded</span>
+        </div>
+        <div class="stat-icon-wrapper bg-green">
+          <i class="bi bi-people-fill"></i>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Quick Navigation / Action Section -->
+    <div class="quick-actions-card card">
+      <h3>Quick Actions</h3>
+      <div class="actions-grid">
+        <a routerLink="/contributions" class="action-tile">
+          <div class="action-icon">
+            <i class="bi bi-plus-circle"></i>
+          </div>
+          <div class="action-text">
+            <strong>Record Contribution</strong>
+            <span>Enter a member's monthly contribution payment</span>
+          </div>
+        </a>
+
+        <a routerLink="/members" class="action-tile">
+          <div class="action-icon">
+            <i class="bi bi-person-plus"></i>
+          </div>
+          <div class="action-text">
+            <strong>Manage Members</strong>
+            <span>Add, view, edit or delete trust members</span>
+          </div>
+        </a>
+
+        <a routerLink="/payment-records" class="action-tile">
+          <div class="action-icon">
+            <i class="bi bi-table"></i>
+          </div>
+          <div class="action-text">
+            <strong>View Varavu Records</strong>
+            <span>Browse, filter, search, and manage contribution logs</span>
+          </div>
+        </a>
+
+        <a routerLink="/selavu" class="action-tile">
+          <div class="action-icon" style="background-color: #fee2e2; color: #dc2626;">
+            <i class="bi bi-send-check"></i>
+          </div>
+          <div class="action-text">
+            <strong>Selavu / செலவு</strong>
+            <span>Record money given out for medical, education, or emergency help</span>
+          </div>
+        </a>
+
+        <a routerLink="/statements" class="action-tile">
+          <div class="action-icon" style="background-color: #e0f2fe; color: #0369a1;">
+            <i class="bi bi-file-earmark-bar-graph"></i>
+          </div>
+          <div class="action-text">
+            <strong>Monthly & Yearly Statements</strong>
+            <span>View Opening + Varavu − Selavu = Closing Balance</span>
+          </div>
+        </a>
+
+        <div class="action-tile clickable" (click)="exportExcel()">
+          <div class="action-icon excel-icon">
+            <i class="bi bi-file-earmark-spreadsheet"></i>
+          </div>
+          <div class="action-text">
+            <strong>Download Excel Report</strong>
+            <span>Export Varavu, Selavu & Statement sheets to Excel</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Opening Balance Modal -->
+  @if (showOpeningModal) {
+    <div class="modal-overlay" (click)="closeOpeningModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <h2 style="margin: 0; font-size: 18px;">Opening Balance / ஆரம்ப இருப்பு</h2>
+          <button (click)="closeOpeningModal()" style="background: none; border: none; font-size: 18px; cursor: pointer;">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
+          Enter the starting balance from your previous 2 years so Current Balance and Statements calculate accurately.
+        </p>
+        <form (ngSubmit)="saveOpeningBalance()">
+          <div style="margin-bottom: 16px;">
+            <label for="openingBal" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Opening Balance (₹)</label>
+            <input
+              id="openingBal"
+              type="number"
+              step="0.01"
+              [(ngModel)]="openingBalanceInput"
+              name="openingBalanceInput"
+              required
+              style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 15px;"
+            >
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" class="btn btn-secondary" (click)="closeOpeningModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="savingOpening">
+              {{ savingOpening ? 'Saving...' : 'Save Opening Balance' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+</div>

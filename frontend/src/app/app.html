@@ -1,0 +1,22 @@
+<div class="app-layout">
+
+  <!-- Sidebar Component -->
+  <div class="sidebar-wrapper" [class.mobile-open]="isMobileSidebarOpen">
+    <app-sidebar (closeSidebar)="closeMobileSidebar()"></app-sidebar>
+  </div>
+
+  <!-- Mobile Backdrop Overlay -->
+  @if (isMobileSidebarOpen) {
+    <div class="sidebar-backdrop" (click)="closeMobileSidebar()"></div>
+  }
+
+  <!-- Main Content Area -->
+  <main class="main-content">
+    <app-header (toggleSidebar)="toggleMobileSidebar()"></app-header>
+
+    <section class="page-content">
+      <router-outlet></router-outlet>
+    </section>
+  </main>
+
+</div>

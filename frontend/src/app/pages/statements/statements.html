@@ -1,0 +1,111 @@
+<div class="statements-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Monthly &amp; Yearly Statement / கணக்கு அறிக்கை</h1>
+      <p>Opening Balance + Varavu (வரவு) − Selavu (செலவு) = Closing Balance</p>
+    </div>
+
+    <div class="header-actions">
+      @if (statement) {
+        <select [(ngModel)]="selectedYear" (ngModelChange)="onYearChange()" class="year-select">
+          @for (yr of statement.available_years; track yr) {
+            <option [ngValue]="yr">Year {{ yr }}</option>
+          }
+        </select>
+      }
+      <button class="btn btn-success" (click)="exportExcel()">
+        <i class="bi bi-file-earmark-excel"></i> Export Excel
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  @if (loading) {
+    <div class="loading-box card">
+      <i class="bi bi-arrow-repeat spin"></i> Loading financial statements...
+    </div>
+  } @else if (statement) {
+    <!-- Monthly Statement for Selected Year -->
+    <div class="card table-section">
+      <div class="section-header">
+        <h2>Monthly Statement — {{ statement.selected_year }} / மாதாந்திர கணக்கு</h2>
+        <span class="badge-note">Trust Initial Opening Balance: ₹{{ statement.opening_balance | number:'1.2-2' }}</span>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th style="text-align: right;">Opening Balance</th>
+              <th style="text-align: right;">Member Varavu</th>
+              <th style="text-align: right;">Other Income</th>
+              <th style="text-align: right;">Total Varavu (வரவு)</th>
+              <th style="text-align: right;">Total Selavu (செலவு)</th>
+              <th style="text-align: right;">Closing Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of statement.monthly_summary; track row.month_number) {
+              <tr>
+                <td><strong>{{ row.month }}</strong></td>
+                <td style="text-align: right;">₹{{ row.opening_balance | number:'1.2-2' }}</td>
+                <td style="text-align: right;">₹{{ row.varavu_contributions | number:'1.2-2' }}</td>
+                <td style="text-align: right;">₹{{ row.varavu_other_income | number:'1.2-2' }}</td>
+                <td style="text-align: right; color: #16a34a; font-weight: 600;">+₹{{ row.total_varavu | number:'1.2-2' }}</td>
+                <td style="text-align: right; color: #dc2626; font-weight: 600;">−₹{{ row.total_selavu | number:'1.2-2' }}</td>
+                <td style="text-align: right; font-weight: 700;" [style.color]="row.closing_balance >= 0 ? '#1d4ed8' : '#dc2626'">
+                  ₹{{ row.closing_balance | number:'1.2-2' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Yearly Summary -->
+    <div class="card table-section" style="margin-top: 24px;">
+      <div class="section-header">
+        <h2>Yearly Statement / வருடாந்திர கணக்கு</h2>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th style="text-align: right;">Opening Balance</th>
+              <th style="text-align: right;">Member Varavu</th>
+              <th style="text-align: right;">Other Income</th>
+              <th style="text-align: right;">Total Varavu (வரவு)</th>
+              <th style="text-align: right;">Total Selavu (செலவு)</th>
+              <th style="text-align: right;">Closing Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (yr of statement.yearly_summary; track yr.year) {
+              <tr>
+                <td><strong>{{ yr.year }}</strong></td>
+                <td style="text-align: right;">₹{{ yr.opening_balance | number:'1.2-2' }}</td>
+                <td style="text-align: right;">₹{{ yr.varavu_contributions | number:'1.2-2' }}</td>
+                <td style="text-align: right;">₹{{ yr.varavu_other_income | number:'1.2-2' }}</td>
+                <td style="text-align: right; color: #16a34a; font-weight: 600;">+₹{{ yr.total_varavu | number:'1.2-2' }}</td>
+                <td style="text-align: right; color: #dc2626; font-weight: 600;">−₹{{ yr.total_selavu | number:'1.2-2' }}</td>
+                <td style="text-align: right; font-weight: 700;" [style.color]="yr.closing_balance >= 0 ? '#1d4ed8' : '#dc2626'">
+                  ₹{{ yr.closing_balance | number:'1.2-2' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+</div>

@@ -1,0 +1,291 @@
+<div class="members-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Members Management / உறுப்பினர்கள்</h1>
+      <p>Register and manage Ar-Rauf Trust members with permanent Member Codes</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddForm()">
+      <i class="bi bi-person-plus"></i>
+      Add Member
+    </button>
+  </div>
+
+  @if (missingCodeMembersCount > 0) {
+    <div class="alert alert-info">
+      <i class="bi bi-info-circle-fill"></i>
+      <span>
+        <strong>{{ missingCodeMembersCount }}</strong> existing member(s) do not have a Member Code yet. Click the <strong>Edit</strong> button next to each member to assign their code (e.g. ARF-001).
+      </span>
+    </div>
+  }
+
+  @if (successMessage) {
+    <div class="alert alert-success">
+      <i class="bi bi-check-circle-fill"></i>
+      <span>{{ successMessage }}</span>
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  <!-- Search & Toolbar -->
+  <div class="toolbar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input
+        type="text"
+        placeholder="Search by code (ARF-001), name, or phone..."
+        [(ngModel)]="searchText"
+      >
+      @if (searchText) {
+        <button class="clear-btn" (click)="searchText = ''" title="Clear">
+          <i class="bi bi-x-circle"></i>
+        </button>
+      }
+    </div>
+
+    <label class="toggle-removed">
+      <input type="checkbox" [(ngModel)]="showRemoved">
+      <span>Show removed members / நீக்கப்பட்டவர்கள்</span>
+    </label>
+
+    <div class="record-count">
+      Total Shown: <strong>{{ filteredMembers.length }}</strong>
+    </div>
+  </div>
+
+  <!-- Members Table -->
+  <div class="table-container card">
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 120px;">Member Code</th>
+            <th>Member Name</th>
+            <th>Phone Number</th>
+            <th style="width: 110px;">Status</th>
+            @if (showRemoved) {
+              <th>Removal Reason & Date</th>
+            }
+            <th style="width: 150px; text-align: center;">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @if (loading) {
+            <tr>
+              <td [attr.colspan]="showRemoved ? 6 : 5" class="empty-cell">
+                <i class="bi bi-arrow-repeat spin"></i> Loading members from database...
+              </td>
+            </tr>
+          } @else if (filteredMembers.length === 0) {
+            <tr>
+              <td [attr.colspan]="showRemoved ? 6 : 5" class="empty-cell">
+                <i class="bi bi-person-x"></i>
+                <p>No members found matching your search.</p>
+              </td>
+            </tr>
+          } @else {
+            @for (member of filteredMembers; track member.id) {
+              <tr [class.removed-row]="member.status === 'Removed'">
+                <td>
+                  @if (member.member_code) {
+                    <span class="code-badge">{{ member.member_code }}</span>
+                  } @else {
+                    <span class="missing-code-badge">No Code</span>
+                  }
+                </td>
+                <td class="name-cell">
+                  <div class="member-avatar">
+                    {{ member.name.charAt(0).toUpperCase() }}
+                  </div>
+                  <strong>{{ member.name }}</strong>
+                </td>
+                <td>
+                  @if (member.phone) {
+                    <span class="phone-text">
+                      <i class="bi bi-telephone"></i> {{ member.phone }}
+                    </span>
+                  } @else {
+                    <span class="text-muted">Not provided</span>
+                  }
+                </td>
+                <td>
+                  @if (member.status === 'Removed') {
+                    <span class="status-pill status-removed">Removed</span>
+                  } @else {
+                    <span class="status-pill status-active">Active</span>
+                  }
+                </td>
+                @if (showRemoved) {
+                  <td>
+                    @if (member.status === 'Removed') {
+                      <div class="removal-info">
+                        <span>{{ member.removal_reason || 'No reason' }}</span>
+                        <small>{{ member.removed_at }}</small>
+                      </div>
+                    } @else {
+                      <span class="text-muted">-</span>
+                    }
+                  </td>
+                }
+                <td style="text-align: center;">
+                  <button
+                    class="action-btn edit-btn"
+                    (click)="openEditForm(member)"
+                    title="Edit Member / Assign Code"
+                  >
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  @if (member.status === 'Removed') {
+                    <button
+                      class="action-btn reactivate-btn"
+                      (click)="reactivateMember(member)"
+                      title="Reactivate Member"
+                    >
+                      <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                  } @else {
+                    <button
+                      class="action-btn delete-btn"
+                      (click)="openRemoveModal(member)"
+                      title="Remove Member (with reason)"
+                    >
+                      <i class="bi bi-person-dash"></i>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add / Edit Member Modal Dialog -->
+  @if (showForm) {
+    <div class="modal-overlay" (click)="closeForm()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+
+        <div class="modal-header">
+          <h2>{{ editMode ? 'Edit Member' : 'Add New Member' }}</h2>
+          <button class="modal-close-btn" (click)="closeForm()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <form (ngSubmit)="editMode ? updateMember() : saveMember()">
+          <div class="form-group">
+            <label for="memberCode">Member Code <span class="required">*</span></label>
+            <input
+              id="memberCode"
+              type="text"
+              placeholder="e.g. ARF-001"
+              [(ngModel)]="memberCode"
+              name="memberCode"
+              required
+              autofocus
+            >
+            <small class="text-muted">Permanent unique ID (never reused even if member is removed)</small>
+          </div>
+
+          <div class="form-group">
+            <label for="memberName">Member Name <span class="required">*</span></label>
+            <input
+              id="memberName"
+              type="text"
+              placeholder="e.g. Abdul Rahman"
+              [(ngModel)]="memberName"
+              name="memberName"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Phone Number <span class="text-muted">(Optional)</span></label>
+            <input
+              id="phone"
+              type="tel"
+              placeholder="e.g. 9876543210"
+              [(ngModel)]="phone"
+              name="phone"
+            >
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeForm()">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary" [disabled]="submitting">
+              @if (submitting) {
+                <i class="bi bi-arrow-repeat spin"></i> Saving...
+              } @else {
+                <i class="bi bi-check-lg"></i> {{ editMode ? 'Update Member' : 'Save Member' }}
+              }
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  }
+
+  <!-- Remove Member with Reason Modal -->
+  @if (showRemoveModal && removingMember) {
+    <div class="modal-overlay" (click)="closeRemoveModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h2>Remove Member</h2>
+          <button class="modal-close-btn" (click)="closeRemoveModal()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <p style="margin: 0 0 14px; color: #475569; font-size: 14px;">
+          Removing <strong>{{ removingMember.name }}</strong>
+          @if (removingMember.member_code) {
+            (<strong>{{ removingMember.member_code }}</strong>)
+          }
+          will <strong>keep</strong> their profile and all past Varavu payments in reports. You can reactivate them later with the same code.
+        </p>
+
+        <form (ngSubmit)="confirmRemoveMember()">
+          <div class="form-group">
+            <label for="removalReason">Removal Reason <span class="required">*</span></label>
+            <textarea
+              id="removalReason"
+              rows="3"
+              placeholder="Enter reason for removing this member..."
+              [(ngModel)]="removalReason"
+              name="removalReason"
+              required
+              style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;"
+            ></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeRemoveModal()">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-danger" [disabled]="submittingRemove">
+              @if (submittingRemove) {
+                <i class="bi bi-arrow-repeat spin"></i> Removing...
+              } @else {
+                <i class="bi bi-person-dash"></i> Confirm Remove
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+</div>
