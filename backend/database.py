@@ -1,15 +1,18 @@
 """
 Database configuration and session management using SQLAlchemy.
-Supports PostgreSQL (Supabase) via DATABASE_URL environment variable,
+Supports PostgreSQL (local or Supabase) via DATABASE_URL environment variable,
 and falls back to local SQLite (trust.db) for local development.
 """
 
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
 DB_PATH = BASE_DIR / "trust.db"
 
 raw_db_url = os.getenv("DATABASE_URL", "").strip()
@@ -30,7 +33,11 @@ if is_sqlite:
     )
 else:
     pg_connect_args = {}
-    if "sslmode=" not in SQLALCHEMY_DATABASE_URL and "localhost" not in SQLALCHEMY_DATABASE_URL and "127.0.0.1" not in SQLALCHEMY_DATABASE_URL:
+    is_local_pg = (
+        "localhost" in SQLALCHEMY_DATABASE_URL
+        or "127.0.0.1" in SQLALCHEMY_DATABASE_URL
+    )
+    if "sslmode=" not in SQLALCHEMY_DATABASE_URL and not is_local_pg:
         pg_connect_args["sslmode"] = "require"
     engine = create_engine(
         SQLALCHEMY_DATABASE_URL,

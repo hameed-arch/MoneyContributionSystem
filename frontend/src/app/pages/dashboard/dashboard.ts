@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ContributionService, DashboardStats } from '../../services/contribution';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-dashboard',
@@ -52,7 +53,7 @@ export class Dashboard implements OnInit {
       },
       error: (err) => {
         console.error('Failed to load dashboard statistics:', err);
-        this.errorMessage = 'Unable to connect to the backend API. Please make sure FastAPI is running on http://127.0.0.1:8000.';
+        this.errorMessage = `Unable to connect to the backend API (${environment.apiBaseUrl}). Please ensure the backend server is running.`;
         this.loading = false;
       }
     });

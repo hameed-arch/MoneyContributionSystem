@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  // Replace with your deployed FastAPI backend URL when hosting on Vercel
-  apiBaseUrl: 'http://127.0.0.1:8000/api'
+  // Replace with your deployed Render FastAPI backend URL before deploying to Vercel
+  apiBaseUrl: 'https://your-render-backend.onrender.com/api'
 };

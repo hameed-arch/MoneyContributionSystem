@@ -11,5 +11,5 @@ services:
         value: 3.12.8
       - key: DATABASE_URL
         sync: false
-      - key: ALLOWED_ORIGINS
-        value: "*"
+      - key: FRONTEND_URL
+        sync: false

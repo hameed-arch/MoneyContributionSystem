@@ -11,56 +11,65 @@ from fastapi import FastAPI, Depends, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, RedirectResponse
 from sqlalchemy.orm import Session
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 
 import models
 import schemas
 import crud
-from database import engine, get_db
+from database import engine, get_db, SessionLocal
 from excel_export import generate_contributions_excel
 
-# Create SQLite tables on startup
+# Create database tables on startup (SQLite or PostgreSQL)
 models.Base.metadata.create_all(bind=engine)
 
-# Auto-migrate any newly added columns if local SQLite table already existed
-def migrate_columns():
-    if engine.dialect.name != "sqlite":
-        return
-    try:
-        with engine.connect() as conn:
-            # Migrate members table
-            m_cursor = conn.execute(text("PRAGMA table_info(members)"))
-            m_columns = [row[1] for row in m_cursor.fetchall()]
-            if "member_code" not in m_columns:
-                conn.execute(text("ALTER TABLE members ADD COLUMN member_code VARCHAR(50)"))
-            if "status" not in m_columns:
-                conn.execute(text("ALTER TABLE members ADD COLUMN status VARCHAR(20) DEFAULT 'Active'"))
-            if "removal_reason" not in m_columns:
-                conn.execute(text("ALTER TABLE members ADD COLUMN removal_reason VARCHAR(500)"))
-            if "removed_at" not in m_columns:
-                conn.execute(text("ALTER TABLE members ADD COLUMN removed_at VARCHAR(20)"))
-            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_members_member_code ON members (member_code)"))
-            conn.execute(text("UPDATE members SET status = 'Active' WHERE status IS NULL"))
 
-            # Migrate contributions table
-            cursor = conn.execute(text("PRAGMA table_info(contributions)"))
-            columns = [row[1] for row in cursor.fetchall()]
-            if "payment_mode" not in columns:
-                conn.execute(text("ALTER TABLE contributions ADD COLUMN payment_mode VARCHAR(50) DEFAULT 'UPI / Online'"))
-            if "transaction_id" not in columns:
-                conn.execute(text("ALTER TABLE contributions ADD COLUMN transaction_id VARCHAR(100)"))
-            if "year" not in columns:
-                conn.execute(text("ALTER TABLE contributions ADD COLUMN year INTEGER"))
-            conn.execute(text(
-                "UPDATE contributions SET year = CASE "
-                "WHEN substr(payment_date,1,4) GLOB '[0-9][0-9][0-9][0-9]' "
-                "THEN CAST(substr(payment_date,1,4) AS INTEGER) "
-                "ELSE CAST(strftime('%Y','now') AS INTEGER) END "
-                "WHERE year IS NULL"
-            ))
-            conn.commit()
+# Cross-database schema check & column migration (works on both SQLite and PostgreSQL)
+def migrate_columns():
+    try:
+        inspector = inspect(engine)
+        table_names = set(inspector.get_table_names())
+
+        with engine.begin() as conn:
+            if "members" in table_names:
+                m_columns = {col["name"] for col in inspector.get_columns("members")}
+                if "member_code" not in m_columns:
+                    conn.execute(text("ALTER TABLE members ADD COLUMN member_code VARCHAR(50)"))
+                if "status" not in m_columns:
+                    conn.execute(text("ALTER TABLE members ADD COLUMN status VARCHAR(20) DEFAULT 'Active'"))
+                if "removal_reason" not in m_columns:
+                    conn.execute(text("ALTER TABLE members ADD COLUMN removal_reason VARCHAR(500)"))
+                if "removed_at" not in m_columns:
+                    conn.execute(text("ALTER TABLE members ADD COLUMN removed_at VARCHAR(20)"))
+                conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_members_member_code ON members (member_code)"))
+                conn.execute(text("UPDATE members SET status = 'Active' WHERE status IS NULL"))
+
+            if "contributions" in table_names:
+                c_columns = {col["name"] for col in inspector.get_columns("contributions")}
+                if "payment_mode" not in c_columns:
+                    conn.execute(text("ALTER TABLE contributions ADD COLUMN payment_mode VARCHAR(50) DEFAULT 'UPI / Online'"))
+                if "transaction_id" not in c_columns:
+                    conn.execute(text("ALTER TABLE contributions ADD COLUMN transaction_id VARCHAR(100)"))
+                if "year" not in c_columns:
+                    conn.execute(text("ALTER TABLE contributions ADD COLUMN year INTEGER"))
+
+        # Backfill missing year values using ORM (database-agnostic)
+        db = SessionLocal()
+        try:
+            missing_year_rows = db.query(models.Contribution).filter(models.Contribution.year.is_(None)).all()
+            if missing_year_rows:
+                fallback_year = datetime.now().year
+                for row in missing_year_rows:
+                    dt_str = (row.payment_date or "").strip()
+                    if len(dt_str) >= 4 and dt_str[:4].isdigit():
+                        row.year = int(dt_str[:4])
+                    else:
+                        row.year = fallback_year
+                db.commit()
+        finally:
+            db.close()
     except Exception as e:
         print("Migration notice:", e)
+
 
 migrate_columns()
 
@@ -80,13 +89,29 @@ app = FastAPI(
 # ----------------------------------------------------
 # CORS Configuration
 # ----------------------------------------------------
-# Allows frontend (local Angular or Vercel) to communicate with FastAPI
-raw_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
-allowed_origins = [o.strip() for o in raw_origins.split(",") if o.strip()] or ["*"]
+# Supports local Angular dev servers and production Vercel frontend via FRONTEND_URL
+def _build_cors_origins() -> List[str]:
+    origins = [
+        "http://localhost:4200",
+        "http://127.0.0.1:4200",
+    ]
+    for env_key in ("FRONTEND_URL", "ALLOWED_ORIGINS"):
+        raw = os.getenv(env_key, "").strip()
+        if not raw:
+            continue
+        for item in raw.split(","):
+            clean = item.strip().rstrip("/")
+            if clean and clean not in origins:
+                origins.append(clean)
+    return origins
+
+
+allowed_origins = _build_cors_origins()
+use_wildcard = "*" in allowed_origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_credentials=(allowed_origins != ["*"]),
+    allow_origins=["*"] if use_wildcard else allowed_origins,
+    allow_credentials=not use_wildcard,
     allow_methods=["*"],
     allow_headers=["*"],
 )

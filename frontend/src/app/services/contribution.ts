@@ -208,7 +208,7 @@ export class ContributionService {
       },
       error: (err) => {
         console.error('Excel download failed:', err);
-        alert('Failed to generate Excel file. Please ensure the Python FastAPI backend is running on http://127.0.0.1:8000.');
+        alert(`Failed to generate Excel file. Please ensure the backend API is reachable at ${this.baseUrl}.`);
       }
     });
   }
