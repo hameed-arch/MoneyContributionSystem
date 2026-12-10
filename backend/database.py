@@ -15,7 +15,7 @@ load_dotenv(BASE_DIR / ".env")
 
 DB_PATH = BASE_DIR / "trust.db"
 
-raw_db_url = os.getenv("DATABASE_URL", "").strip()
+raw_db_url = os.getenv("DATABASE_URL", "").strip().strip('"').strip("'")
 if raw_db_url:
     # SQLAlchemy 2.0 requires postgresql:// instead of postgres://
     if raw_db_url.startswith("postgres://"):

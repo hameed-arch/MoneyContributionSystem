@@ -37,7 +37,7 @@ def migrate_data(sqlite_path: Path, pg_url: str, skip_prompt: bool = False) -> N
         sys.exit(1)
 
     pg_url = normalize_pg_url(pg_url)
-    if not pg_url.startswith("postgresql://"):
+    if not pg_url.startswith("postgresql"):
         print("ERROR: Target DATABASE_URL must be a postgresql:// connection string.")
         sys.exit(1)
 
